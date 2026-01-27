@@ -1,35 +1,30 @@
-const container = document.getElementById("container");
-const toolbar = document.getElementById("toolbar");
+const URLs = [
+"https://mail.google.com",
+"https://www.notion.so",
+"https://github.com"
+];
 
 
-chrome.storage.sync.get([
-"urls",
-"layout"
-], ({ urls = [], layout = "split" }) => {
-if (layout === "toggle") {
-urls.forEach((url, index) => {
-const btn = document.createElement("button");
-btn.textContent = `Page ${index + 1}`;
-btn.onclick = () => loadSingle(url);
-toolbar.appendChild(btn);
+// Helper: open tabs in a new window and tile them
+async function openSplit(count) {
+const win = await chrome.windows.create({ url: URLs.slice(0, count), focused: true });
+
+
+// Optional: group tabs
+const tabIds = win.tabs.map(t => t.id);
+const groupId = await chrome.tabs.group({ tabIds });
+chrome.tabGroups.update(groupId, { title: "Workspace", color: "blue" });
+
+
+// Resize window for visual split feel
+chrome.windows.update(win.id, {
+state: "normal",
+width: Math.floor(screen.availWidth * 0.95),
+height: Math.floor(screen.availHeight * 0.95)
 });
-if (urls[0]) loadSingle(urls[0]);
-} else {
-container.style.gridTemplateColumns = `repeat(${urls.length}, 1fr)`;
-urls.forEach(url => addIframe(url));
-}
-});
-
-
-function addIframe(url) {
-const iframe = document.createElement("iframe");
-iframe.src = url;
-iframe.loading = "lazy";
-container.appendChild(iframe);
 }
 
 
-function loadSingle(url) {
-container.innerHTML = "";
-addIframe(url);
-}
+// Buttons
+document.getElementById("split2").onclick = () => openSplit(2);
+document.getElementById("split3").onclick = () => openSplit(3);
